@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temporizador Terrorífico</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Cinzel', serif;
+  }
+
+  body {
+    position: relative;
+  }
+
+  /* Capas de fondo */
+  .bg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 3s ease-in-out;
+  }
+
+  .bg.active {
+    opacity: 1;
+  }
+
+  /* Temporizador */
+  #timer {
+    position: absolute;
+    top: 60px; /* Bajado un poco */
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    font-size: 3em;
+    font-weight: bold;
+    color: red;
+    text-shadow: 2px 2px 15px black;
+    padding: 10px 30px;
+    border-radius: 10px;
+    z-index: 10;
+    animation: flicker 1.5s infinite;
+    background-color: transparent; /* Sin fondo negro */
+  }
+
+  @keyframes flicker {
+    0% { text-shadow: 2px 2px 15px black; }
+    25% { text-shadow: 6px 6px 30px black; }
+    50% { text-shadow: 3px 3px 20px black; }
+    75% { text-shadow: 5px 5px 25px black; }
+    100% { text-shadow: 2px 2px 15px black; }
+  }
+
+  /* Icono para controlar música */
+  #musicToggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 2em;
+    color: red;
+    cursor: pointer;
+    z-index: 20;
+    text-shadow: 2px 2px 10px black;
+    user-select: none;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+</style>
+</head>
+<body>
+
+<div id="timer">02:00:00</div>
+
+<!-- Capas de fondo -->
+<div id="bg1" class="bg active"></div>
+<div id="bg2" class="bg"></div>
+
+<!-- Icono para activar/desactivar música -->
+<div id="musicToggle" title="Activar / Desactivar música">🔊</div>
+
+<!-- Música de fondo -->
+<audio id="bgMusic" src="SCP-x3x.mp3"></audio>
+<audio id="bellSound" src="https://directory.audio/wp-content/uploads/2023/06/horror-atmosphere-with-creepy-church-bell.mp3"></audio>
+
+<script>
+  // Lista de imágenes locales
+  const images = [
+    "2150812638.jpg",
+    "2150838758.jpg",
+	"2150812582.jpg"
+  ];
+
+  // Pre-cargar imágenes
+  images.forEach(src => { const img = new Image(); img.src = src; });
+
+  let currentImage = 0;
+  let currentLayer = 1;
+  const bg1 = document.getElementById('bg1');
+  const bg2 = document.getElementById('bg2');
+
+  // Inicializar fondo
+  bg1.style.backgroundImage = `url('${images[0]}')`;
+  if(images.length > 1) bg2.style.backgroundImage = `url('${images[1]}')`;
+
+  // Pool de imágenes sin repetir
+  function getNextImage() {
+    const options = images.filter(img => img !== images[currentImage]);
+    const idx = Math.floor(Math.random() * options.length);
+    const nextImage = options[idx];
+    currentImage = images.indexOf(nextImage);
+    return nextImage;
+  }
+
+  function nextBackground() {
+    const nextImage = getNextImage();
+    const activeLayer = currentLayer === 1 ? bg1 : bg2;
+    const nextLayer = currentLayer === 1 ? bg2 : bg1;
+    nextLayer.style.backgroundImage = `url('${nextImage}')`;
+    nextLayer.classList.add('active');
+    activeLayer.classList.remove('active');
+    currentLayer = currentLayer === 1 ? 2 : 1;
+  }
+
+  setInterval(nextBackground, 20000);
+
+  // Temporizador
+  let totalSeconds = 2 * 60 * 60;
+  const timerDisplay = document.getElementById("timer");
+  function updateTimer() {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600)/60);
+    const seconds = totalSeconds % 60;
+    timerDisplay.textContent = `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+    if(totalSeconds <= 0){
+      clearInterval(timer);
+      document.getElementById("bellSound").play();
+    }
+    totalSeconds--;
+  }
+  const timer = setInterval(updateTimer, 1000);
+
+  // Música de fondo y control
+  const bgMusic = document.getElementById('bgMusic');
+  const musicToggle = document.getElementById('musicToggle');
+  let musicOn = false;
+
+  // Controlar música con el icono
+  musicToggle.addEventListener('click', () => {
+    if(!musicOn){
+      bgMusic.volume = 0.3;
+      bgMusic.play();
+      musicToggle.textContent = '🔊';
+      musicOn = true;
+    } else {
+      bgMusic.pause();
+      musicToggle.textContent = '🔇';
+      musicOn = false;
+    }
+  });
+
+  // Loop reforzado
+  bgMusic.addEventListener('ended', () => { if(musicOn) bgMusic.play(); });
+
+  // Función para ocultar icono después de 5 segundos
+  let hideTimeout;
+  function resetHideTimer() {
+    musicToggle.style.opacity = 1;
+    clearTimeout(hideTimeout);
+    hideTimeout = setTimeout(() => { musicToggle.style.opacity = 0; }, 5000);
+  }
+
+  // Mostrar icono al mover mouse o tocar pantalla
+  window.addEventListener('mousemove', resetHideTimer);
+  window.addEventListener('touchstart', resetHideTimer);
+
+  // Inicializar hide timer
+  resetHideTimer();
+</script>
+
+</body>
+</html>
